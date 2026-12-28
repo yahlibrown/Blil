@@ -169,6 +169,14 @@ function build() {
   }
 }
 
+function optionList({ options, group }) {
+  const list = (entries) => entries.map(([v, l]) => `<option value="${v}">${l}</option>`).join('');
+  const all = Object.entries(options);
+  if (!group) return list(all);
+  return [...new Set(all.map(([v]) => group(v)))]
+    .map((g) => `<optgroup label="${g}">${list(all.filter(([v]) => group(v) === g))}</optgroup>`).join('');
+}
+
 function makeRow(c) {
   const row = document.createElement('div');
   row.className = 'row';
@@ -183,7 +191,7 @@ function makeRow(c) {
     return row;
   }
   const field = c.type === 'select'
-    ? `<select id="${id}">${Object.entries(c.options).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`
+    ? `<select id="${id}">${optionList(c)}</select>`
     : c.type === 'color' ? `<input type="color" id="${id}">`
     : c.type === 'seed' ? `<button type="button" class="action" id="${id}" aria-label="${c.action}">${c.action}</button>`
       : `<input type="range" id="${id}" min="${c.min}" max="${c.max}" step="${c.step}"><output for="${id}"></output>`;
@@ -347,6 +355,8 @@ async function exportImage() {
   button.disabled = true;
   status('Exporting…');
   await new Promise((ok) => setTimeout(ok, 30));
+  // Don't save the stand-in while the chosen typeface is still arriving.
+  if (hasWords(state)) await Promise.race([loadFace(state.face, state.words + state.words2), new Promise((ok) => setTimeout(ok, 8000))]);
   try {
     const { blob, w, h } = await renderBlob(Number($('size').value), $('format').value);
     if (!blob) throw new Error('empty export');
@@ -385,6 +395,7 @@ addEventListener('keydown', (e) => {
     roll(Object.keys(DICE));
   }
 });
+onFaceReady = redraw;
 photoEvents();
 showPhoto();
 start();

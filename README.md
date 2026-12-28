@@ -25,4 +25,4 @@ Open `index.html` in a current browser. There is nothing to install or build.
 
 Light is carried in two channels, one per printing colour. Colour is applied only in the last pass.
 
-Typefaces come from the system, so a link can look different on another computer.
+Most typefaces come from Google Fonts, all with Hebrew letters, and each is fetched only when it is used. Your words are not sent, but Google sees that a font was requested. The ones under *From this computer* are local, so a link using them can look different elsewhere. Offline, the web typefaces fall back to a local one.

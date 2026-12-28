@@ -1,14 +1,53 @@
 // Sets the words. Drawn white on black at output size; the renderer exposes it like light.
 
+// Web faces come from Google Fonts, and every one has its own Hebrew letters.
+// `italic` or a weight picks the cut; the fallback shows if the font can't be fetched.
+const web = (label, group, family, cut = 400, fallback = 'Arial, sans-serif') => {
+  const italic = cut === 'italic';
+  const weight = italic ? 400 : cut;
+  return {
+    label, group,
+    css: `${italic ? 'italic ' : ''}${weight} 100px "${family}", ${fallback}`,
+    url: `https://fonts.googleapis.com/css2?family=${family.replace(/ /g, '+')}:${italic ? 'ital,wght@1,400' : `wght@${weight}`}&display=block`,
+  };
+};
+const SERIF = '"Times New Roman", serif';
+const SYSTEM = 'From this computer';
 const FACES = {
-  grotesk: { label: 'Grotesk', css: '400 100px "Helvetica Neue", Helvetica, Arial, sans-serif' },
-  bold: { label: 'Grotesk bold', css: '700 100px "Helvetica Neue", Helvetica, Arial, sans-serif' },
-  black: { label: 'Black', css: '900 100px "Arial Black", "Helvetica Neue", Arial, sans-serif' },
-  narrow: { label: 'Condensed', css: '400 100px Impact, "Haettenschweiler", "Arial Narrow", sans-serif' },
-  geometric: { label: 'Geometric', css: '400 100px "Century Gothic", Futura, "Avenir Next", "Trebuchet MS", sans-serif' },
-  serif: { label: 'Serif', css: '400 100px "Times New Roman", Times, serif' },
-  italic: { label: 'Serif italic', css: 'italic 400 100px Georgia, "Times New Roman", serif' },
-  mono: { label: 'Typewriter', css: '400 100px "Courier New", Courier, monospace' },
+  hairline: web('Hairline', 'Clean', 'Heebo', 100),
+  heavy: web('Heavy', 'Clean', 'Heebo', 900),
+  poster: web('Poster', 'Clean', 'Karantina', 700),
+  round: web('Round', 'Clean', 'Fredoka', 700),
+  miriam: web('Miriam', 'Clean', 'Miriam Libre', 700),
+  bellefair: web('Fine serif', 'Serif', 'Bellefair', 400, SERIF),
+  bona: web('Bona italic', 'Serif', 'Bona Nova', 'italic', SERIF),
+  bonacaps: web('Bona small caps', 'Serif', 'Bona Nova SC', 400, SERIF),
+  frank: web('Frank Ruhl black', 'Serif', 'Frank Ruhl Libre', 900, SERIF),
+  suez: web('Suez', 'Serif', 'Suez One', 400, SERIF),
+  rashi: web('Rashi', 'Serif', 'Noto Rashi Hebrew', 800, SERIF),
+  amatic: web('Tall hand', 'Handwritten', 'Amatic SC', 700),
+  gveret: web('Marker', 'Handwritten', 'Gveret Levin'),
+  solitreo: web('Solitreo', 'Handwritten', 'Solitreo'),
+  dots: web('Dot matrix', 'Broken', 'Handjet', 300),
+  pixel: web('Pixel', 'Broken', 'Handjet', 800),
+  glitch: web('Glitch', 'Broken', 'Rubik Glitch'),
+  fax: web('Broken fax', 'Broken', 'Rubik Broken Fax'),
+  fade: web('80s fade', 'Broken', 'Rubik 80s Fade'),
+  storm: web('Storm', 'Broken', 'Rubik Storm'),
+  wet: web('Wet paint', 'Melted', 'Rubik Wet Paint'),
+  spray: web('Spray paint', 'Melted', 'Rubik Spray Paint'),
+  microbe: web('Microbe', 'Melted', 'Rubik Microbe'),
+  beastly: web('Beastly', 'Melted', 'Rubik Beastly'),
+  puddles: web('Puddles', 'Melted', 'Rubik Puddles'),
+  vinyl: web('Vinyl outline', 'Melted', 'Rubik Vinyl'),
+  grotesk: { group: SYSTEM, label: 'Grotesk', css: '400 100px "Helvetica Neue", Helvetica, Arial, sans-serif' },
+  bold: { group: SYSTEM, label: 'Grotesk bold', css: '700 100px "Helvetica Neue", Helvetica, Arial, sans-serif' },
+  black: { group: SYSTEM, label: 'Black', css: '900 100px "Arial Black", "Helvetica Neue", Arial, sans-serif' },
+  narrow: { group: SYSTEM, label: 'Condensed', css: '400 100px Impact, "Haettenschweiler", "Arial Narrow", sans-serif' },
+  geometric: { group: SYSTEM, label: 'Geometric', css: '400 100px "Century Gothic", Futura, "Avenir Next", "Trebuchet MS", sans-serif' },
+  serif: { group: SYSTEM, label: 'Serif', css: '400 100px "Times New Roman", Times, serif' },
+  italic: { group: SYSTEM, label: 'Serif italic', css: 'italic 400 100px Georgia, "Times New Roman", serif' },
+  mono: { group: SYSTEM, label: 'Typewriter', css: '400 100px "Courier New", Courier, monospace' },
 };
 const FACE_NAMES = Object.fromEntries(Object.entries(FACES).map(([k, f]) => [k, f.label]));
 const CASES = { typed: 'As typed', lower: 'lower case', upper: 'UPPER CASE' };
@@ -17,9 +56,42 @@ const TYPE_COLOURS = { auto: 'Auto contrast', light: 'Highlight', dark: 'Shadow'
 
 const hasWords = (state) => !!(state.words.trim() || state.words2.trim());
 
+const sheets = {};             // face -> { status: 'loading' | 'ready' | 'failed', loaded }
+let onFaceReady = () => {};    // called when a waiting face can be drawn
+
+// Fetches a face the first time it is used. Resolves either way; a failed one falls back.
+function loadFace(id, text) {
+  const { url, css } = FACES[id];
+  if (!url) return Promise.resolve();
+  sheets[id] ??= { status: 'loading' };
+  const sheet = sheets[id];
+  // Added as a style element, not a link: a link still loading elsewhere can hold back
+  // the rules of one that is done, and the browser then reports the face as ready too soon.
+  sheet.loaded ??= fetch(url)
+    .then((r) => { if (!r.ok) throw new Error(`${r.status} for ${url}`); return r.text(); })
+    .then((rules) => { document.head.append(Object.assign(document.createElement('style'), { textContent: rules })); });
+  return sheet.loaded
+    .then(() => { sheet.status = 'ready'; return document.fonts.load(css, text); })
+    .catch(() => { sheet.status = 'failed'; });
+}
+
+// The face to draw with now: the chosen one, or the last one drawn while it is on its way.
+// `ready` turns true once every letter has arrived, as Hebrew and Latin come separately.
+let lastFace = 'bold';
+function faceNow(state) {
+  const id = state.face, text = state.words + state.words2;
+  const status = FACES[id].url ? sheets[id]?.status : 'failed';
+  if (status === 'failed' || (status === 'ready' && document.fonts.check(FACES[id].css, text))) {
+    lastFace = id;
+    return { face: id, ready: true };
+  }
+  loadFace(id, text).then(() => onFaceReady());
+  return { face: lastFace, ready: false };
+}
+
 // Draws into ctx, whose canvas covers the frame plus overscan.
 // Returns the main block's box in frame units (y up), and how far it can travel.
-function drawType(ctx, state, frame) {
+function drawType(ctx, state, frame, face) {
   const { width, height } = ctx.canvas;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#000';
@@ -30,7 +102,7 @@ function drawType(ctx, state, frame) {
 
   const cased = (s) => (state.typeCase === 'upper' ? s.toUpperCase() : state.typeCase === 'lower' ? s.toLowerCase() : s);
   const split = (s) => cased(s.trim()).split('\n').filter((l) => l.trim());
-  const css = FACES[state.face].css;
+  const css = FACES[face].css;
   // Everything is measured once at 100px and scaled.
   const setFont = (px) => {
     ctx.font = css.replace('100px', `${px}px`);

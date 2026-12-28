@@ -28,7 +28,7 @@ const GROUPS = [
     id: 'type', label: 'Type', controls: [
       { key: 'words', label: 'Words', type: 'text', rows: 2 },
       { key: 'words2', label: 'Second line', type: 'text', rows: 1 },
-      { key: 'face', label: 'Typeface', type: 'select', options: FACE_NAMES },
+      { key: 'face', label: 'Typeface', type: 'select', options: FACE_NAMES, group: (id) => FACES[id].group },
       { key: 'typeCase', label: 'Case', type: 'select', options: CASES },
       { key: 'layout', label: 'Layout', type: 'select', options: LAYOUTS },
       { key: 'typeColour', label: 'Colour', type: 'select', options: TYPE_COLOURS },
@@ -127,7 +127,8 @@ const DICE = {
   // Style only: your words are never rolled away.
   type(r) {
     const layout = r.weighted([['together', 5], ['apart', 3], ['repeat', 1.2]]);
-    const face = r.pick(Object.keys(FACES));
+    // Mostly the web faces; the plain ones from this computer turn up now and then.
+    const face = r.weighted(Object.keys(FACES).map((id) => [id, FACES[id].url ? 1 : 0.4]));
     const spread = r.chance(0.2);
     return {
       face, layout,

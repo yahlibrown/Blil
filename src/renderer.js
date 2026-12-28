@@ -146,11 +146,12 @@ class Renderer {
   // Sets the words again only when something about them changed.
   setType(state, frame, w, h) {
     const gl = this.gl, ty = this.type;
-    const key = JSON.stringify([w, h, ...TYPE_KEYS.map((k) => state[k])]);
+    const { face, ready } = faceNow(state);
+    const key = JSON.stringify([w, h, face, ready, ...TYPE_KEYS.map((k) => state[k])]);
     if (key === ty.key) return ty;
     const c = ty.ctx.canvas;
     if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    ty.at = drawType(ty.ctx, state, frame);
+    ty.at = drawType(ty.ctx, state, frame, face);
     if (!ty.tex) ty.tex = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, ty.tex);
