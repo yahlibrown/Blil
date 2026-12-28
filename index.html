@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blil</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cfilter id='b'%3E%3CfeGaussianBlur stdDeviation='4 1.5'/%3E%3C/filter%3E%3Cellipse cx='16' cy='16' rx='10' ry='9' fill='%23e0457b' filter='url(%23b)'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="stage" id="stage">
+  <canvas id="view" role="img" aria-label="Generated picture"></canvas>
+  <p class="message" id="message" role="alert" hidden></p>
+  <p class="drop-hint" aria-hidden="true">Drop the picture</p>
+</main>
+
+<aside class="panel" aria-label="Controls">
+  <header class="top">
+    <h1>Blil</h1>
+    <div class="history">
+      <button type="button" class="icon" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)"><svg viewBox="0 0 20 20"><path d="M7 4 3 8l4 4M3 8h8a5 5 0 0 1 0 9H8"/></svg></button>
+      <button type="button" class="icon" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)"><svg viewBox="0 0 20 20"><path d="m13 4 4 4-4 4M17 8H9a5 5 0 0 0 0 9h3"/></svg></button>
+    </div>
+    <button type="button" class="primary" id="randomize" title="Randomize (R)">Randomize</button>
+  </header>
+
+  <div class="groups" id="groups"></div>
+
+  <footer class="export">
+    <label>Shape <select id="aspect"></select></label>
+    <label>Long side <select id="size">
+      <option value="1500">1500 px</option>
+      <option value="3000" selected>3000 px</option>
+      <option value="4096">4096 px</option>
+    </select></label>
+    <label>File <select id="format">
+      <option value="png">PNG</option>
+      <option value="jpeg">JPEG</option>
+      <option value="webp">WebP</option>
+    </select></label>
+    <button type="button" id="export">Export</button>
+    <p id="status" role="status"></p>
+  </footer>
+</aside>
+
+<input type="file" id="file" accept="image/*" hidden>
+
+<script src="src/random.js"></script>
+<script src="src/scenes.js"></script>
+<script src="src/type.js"></script>
+<script src="src/params.js"></script>
+<script src="src/shaders.js"></script>
+<script src="src/renderer.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>
