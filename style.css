@@ -70,6 +70,8 @@ h1 {
 .row { display: grid; grid-template-columns: 116px minmax(0, 1fr) 34px 28px; align-items: center; gap: 8px; min-height: 30px; }
 .row output { text-align: right; font-variant-numeric: tabular-nums; color: var(--quiet); }
 .row select, .row input[type=color] { grid-column: 2 / 4; width: 100%; }
+.row .action { grid-column: 2 / 4; height: 28px; border: 1px solid var(--text); border-radius: 3px; background: none; font-weight: 600; }
+.row .action:hover { background: var(--text); color: #fff; }
 .row .icon { color: var(--quiet); }
 .row .icon:not([aria-pressed=true]) { opacity: .45; }
 .row .icon:not([aria-pressed=true]):hover, .row .icon:focus-visible { opacity: 1; }
@@ -116,7 +118,7 @@ input[type=range]::-moz-range-thumb { width: 14px; height: 14px; border: 0; bord
   .row { min-height: 42px; grid-template-columns: 116px minmax(0, 1fr) 34px 36px; }
   .icon { width: 36px; height: 36px; padding: 9px; }
   .group summary { padding-block: 14px; }
-  select, input[type=color] { height: 36px; }
+  select, input[type=color], .row .action { height: 36px; }
   select, textarea { font-size: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

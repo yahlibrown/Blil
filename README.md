@@ -4,7 +4,7 @@ Random blurry pictures: hazy, over-exposed, motion-blurred, washed out, in one o
 
 Open `index.html` in a current browser. There is nothing to install or build.
 
-- **Randomize** (or `R`) draws a new picture. The dice beside a section re-rolls only that section, and a lock keeps one setting as it is.
+- **Randomize** (or `R`) draws a new picture. The dice beside a section re-rolls only that section, and a lock keeps one setting as it is. Locking *Scene* keeps the kind of scene but still draws new shapes; locking *Shapes* keeps the exact drawing.
 - **Undo / redo**: `Ctrl+Z`, `Ctrl+Shift+Z`.
 - **Picture** (optional): add, drop or paste one, then drag it on the canvas. It never leaves the browser.
 - **Type** (optional): write words, or roll the dice beside Type to invent some. Drag them on the canvas. *Crisp / smeared* sets how much of the camera's movement they catch. Randomize restyles the words but never changes them.

@@ -9,7 +9,8 @@ const slider = (key, label, min, max, fmt = pct, extra = {}) =>
 const GROUPS = [
   {
     id: 'subject', label: 'Subject', controls: [
-      { key: 'scene', label: 'Scene', type: 'select', options: SCENES },
+      { key: 'scene', label: 'Scene', type: 'select', options: SCENES, lockTitle: 'Lock: Randomize keeps this scene but draws new shapes' },
+      { key: 'shapeSeed', label: 'Shapes', type: 'seed', action: 'New shapes', lockTitle: 'Lock: Randomize keeps this scene and these exact shapes' },
       slider('density', 'Density', 0, 1),
       slider('scale', 'Scale', 0.4, 2.5),
       slider('warp', 'Melt', 0, 1),

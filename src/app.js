@@ -109,7 +109,7 @@ function fromAddress() {
     if (v === null) continue;
     if (typeof d === 'number') {
       const n = Number(v);
-      if (Number.isFinite(n)) state[k] = c ? Math.min(c.max, Math.max(c.min, n)) : n;
+      if (Number.isFinite(n)) state[k] = c?.type === 'range' ? Math.min(c.max, Math.max(c.min, n)) : n;
     } else if (c && c.type === 'text') state[k] = v.slice(0, 300);
     else if (c && c.type === 'color' ? /^#[0-9a-f]{6}$/i.test(v) : Object.hasOwn(c ? c.options : ASPECTS, v)) {
       state[k] = v;
@@ -125,11 +125,11 @@ function roll(ids) {
     Object.assign(changes, DICE[id](makeRng(newSeed())));
   }
   if (ids.length === 1 && ids[0] === 'type' && !hasWords(state)) Object.assign(changes, inventWords(makeRng(newSeed())));
+  for (const k of locks) delete changes[k];
+  // The same shapes only exist within the same scene.
+  if (locks.has('shapeSeed')) delete changes.scene;
   // Faces and bodies only work when they are hard to make out.
   if (changes.soft < 0.24 && (changes.scene || state.scene) === 'figure') changes.soft += 0.17;
-  for (const k of locks) delete changes[k];
-  // A locked scene keeps its own drawing too.
-  if (locks.has('scene')) delete changes.shapeSeed;
   apply(changes);
 }
 
@@ -185,18 +185,22 @@ function makeRow(c) {
   const field = c.type === 'select'
     ? `<select id="${id}">${Object.entries(c.options).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>`
     : c.type === 'color' ? `<input type="color" id="${id}">`
+    : c.type === 'seed' ? `<button type="button" class="action" id="${id}" aria-label="${c.action}">${c.action}</button>`
       : `<input type="range" id="${id}" min="${c.min}" max="${c.max}" step="${c.step}"><output for="${id}"></output>`;
   row.innerHTML = `<label for="${id}">${c.label}</label>${field}
-    <button type="button" class="icon" aria-pressed="false" aria-label="Lock ${c.label}" title="Lock: Randomize leaves this alone">${ICON.lock}</button>`;
-  const input = row.querySelector('input, select');
+    <button type="button" class="icon" aria-pressed="false" aria-label="Lock ${c.label}" title="${c.lockTitle || 'Lock: Randomize leaves this alone'}">${ICON.lock}</button>`;
+  const input = row.querySelector('input, select, .action');
   const read = () => (c.type === 'range' ? Number(input.value) : input.value);
-  input.addEventListener('input', () => apply({ [c.key]: read() }, false));
-  input.addEventListener('change', () => apply({ [c.key]: read() }));
+  if (c.type === 'seed') input.onclick = () => apply({ [c.key]: newSeed() });
+  else {
+    input.addEventListener('input', () => apply({ [c.key]: read() }, false));
+    input.addEventListener('change', () => apply({ [c.key]: read() }));
+  }
   if (c.type === 'range') {
     row.querySelector('label').title = 'Double-click to reset';
     row.querySelector('label').ondblclick = () => apply({ [c.key]: DEFAULTS[c.key] });
   }
-  const lock = row.querySelector('button');
+  const lock = row.querySelector('.icon');
   lock.onclick = () => {
     const on = !locks.has(c.key);
     locks[on ? 'add' : 'delete'](c.key);
@@ -208,6 +212,7 @@ function makeRow(c) {
 
 function sync() {
   for (const [k, { input, output, c }] of Object.entries(rows)) {
+    if (c.type === 'seed') continue;
     if (c.type !== 'range') { if (input.value !== state[k]) input.value = state[k]; continue; }
     if (Number(input.value) !== state[k]) input.value = state[k];
     input.style.setProperty('--at', `${((state[k] - c.min) / (c.max - c.min)) * 100}%`);
